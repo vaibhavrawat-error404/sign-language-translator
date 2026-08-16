@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signet — Gesture, Translated</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#161b15;
+    --forest:#1f2e23;
+    --forest-deep:#141f18;
+    --forest-glow:#2c4433;
+    --parchment:#ece3ce;
+    --parchment-dim:#d8cca8;
+    --gold:#b08d57;
+    --gold-bright:#d9b878;
+    --burgundy:#6e2028;
+    --burgundy-bright:#8c2b34;
+    --line:rgba(176,141,87,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--forest-deep);
+    color:var(--parchment);
+    font-family:'EB Garamond', serif;
+    overflow-x:hidden;
+    position:relative;
+    min-height:100vh;
+  }
+  ::selection{ background:var(--gold); color:var(--ink); }
+
+  /* ---------- Live silk background ---------- */
+  #silk{ position:fixed; inset:0; width:100%; height:100%; z-index:0; }
+  .grain{
+    position:fixed; inset:0; z-index:1; pointer-events:none;
+    opacity:0.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .vignette{ position:fixed; inset:0; z-index:1; pointer-events:none;
+    box-shadow: inset 0 0 18vw 2vw rgba(10,15,10,0.75); }
+
+  .wrap{ position:relative; z-index:2; max-width:1180px; margin:0 auto; padding:0 32px; }
+
+  /* ---------- Header ---------- */
+  header{ padding:36px 0 10px; display:flex; align-items:center; justify-content:space-between; }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .seal{ width:44px; height:44px; flex-shrink:0; }
+  .brand-name{ font-family:'Cormorant Garamond', serif; font-size:26px; letter-spacing:0.14em; font-weight:600; color:var(--parchment); }
+  .brand-sub{ font-family:'Space Mono', monospace; font-size:10px; letter-spacing:0.28em; color:var(--gold-bright); text-transform:uppercase; margin-top:2px;}
+  nav{ font-family:'Space Mono', monospace; font-size:11px; letter-spacing:0.15em; color:var(--parchment-dim); text-transform:uppercase; }
+
+  hr.rule{ border:none; height:1px; background:linear-gradient(90deg, transparent, var(--line), transparent); margin:8px 0 0; }
+
+  /* ---------- Hero ---------- */
+  .hero{ display:grid; grid-template-columns:1.05fr 1fr; gap:56px; align-items:center; padding:64px 0 40px; }
+  @media (max-width:880px){ .hero{ grid-template-columns:1fr; } }
+  .eyebrow{ font-family:'Space Mono', monospace; font-size:11px; letter-spacing:0.3em; text-transform:uppercase; color:var(--gold-bright); margin-bottom:18px; display:flex; align-items:center; gap:10px;}
+  .eyebrow::before{ content:''; width:26px; height:1px; background:var(--gold); display:inline-block; }
+  h1{ font-family:'Cormorant Garamond', serif; font-weight:500; font-size:clamp(38px,5vw,64px); line-height:1.04; margin:0 0 22px; color:var(--parchment); }
+  h1 em{ font-style:italic; color:var(--gold-bright); font-weight:500; }
+  .lede{ font-size:19px; line-height:1.65; color:var(--parchment-dim); max-width:480px; margin-bottom:32px; }
+  .cta-row{ display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+
+  button{ font-family:'Space Mono', monospace; cursor:pointer; }
+  .btn-seal{
+    background:var(--burgundy); color:var(--parchment); border:1px solid var(--gold);
+    padding:14px 28px; font-size:12px; letter-spacing:0.18em; text-transform:uppercase;
+    border-radius:2px; transition:all .25s ease; position:relative;
+  }
+  .btn-seal:hover{ background:var(--burgundy-bright); box-shadow:0 0 0 1px var(--gold-bright), 0 8px 20px rgba(0,0,0,0.4); transform:translateY(-1px); }
+  .btn-seal:disabled{ opacity:0.45; cursor:not-allowed; transform:none; box-shadow:none; }
+  .btn-ghost{
+    background:transparent; border:1px solid var(--line); color:var(--parchment-dim);
+    padding:13px 22px; font-size:11px; letter-spacing:0.15em; text-transform:uppercase; border-radius:2px;
+    transition:all .2s ease;
+  }
+  .btn-ghost:hover{ border-color:var(--gold); color:var(--parchment); }
+
+  .status-line{ font-family:'Space Mono', monospace; font-size:11px; color:var(--parchment-dim); margin-top:16px; letter-spacing:0.05em; display:flex; align-items:center; gap:8px; min-height:16px;}
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--gold); display:inline-block; }
+  .dot.live{ background:#7fae7f; box-shadow:0 0 8px #7fae7f; animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+  /* ---------- Camera frame (gilt mirror) ---------- */
+  .frame-outer{
+    position:relative; padding:14px; border-radius:6px;
+    background:linear-gradient(160deg, var(--gold) 0%, #7a5f36 35%, var(--gold-bright) 60%, #7a5f36 100%);
+    box-shadow:0 22px 50px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.15);
+  }
+  .frame-inner{
+    position:relative; border-radius:3px; overflow:hidden; background:var(--ink);
+    border:1px solid rgba(0,0,0,0.4);
+    aspect-ratio:4/3;
+  }
+  .frame-corner{ position:absolute; width:26px; height:26px; border:2px solid rgba(255,255,255,0.55); z-index:3; opacity:0.85;}
+  .frame-corner.tl{ top:6px; left:6px; border-right:none; border-bottom:none; }
+  .frame-corner.tr{ top:6px; right:6px; border-left:none; border-bottom:none; }
+  .frame-corner.bl{ bottom:6px; left:6px; border-right:none; border-top:none; }
+  .frame-corner.br{ bottom:6px; right:6px; border-left:none; border-top:none; }
+
+  video, #overlay{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+  #overlay{ pointer-events:none; }
+  .cam-placeholder{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--parchment-dim); text-align:center; padding:30px; gap:14px; z-index:2; background:radial-gradient(ellipse at center, var(--forest) 0%, var(--ink) 100%);
+  }
+  .cam-placeholder svg{ width:52px; height:52px; opacity:0.6; }
+  .cam-placeholder p{ font-family:'Space Mono', monospace; font-size:11px; letter-spacing:0.1em; max-width:260px; line-height:1.7; }
+
+  /* progress seal ring */
+  .seal-progress{ position:absolute; bottom:14px; right:14px; width:56px; height:56px; z-index:4; }
+  .seal-progress svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .seal-progress circle{ fill:none; stroke-width:3; }
+  .seal-progress .track{ stroke:rgba(236,227,206,0.18); }
+  .seal-progress .fill{ stroke:var(--gold-bright); stroke-linecap:round; transition:stroke-dashoffset .05s linear; }
+  .seal-progress .letter{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'Cormorant Garamond', serif; font-weight:600; font-size:18px; color:var(--parchment);
+  }
+
+  .gesture-tag{
+    position:absolute; top:14px; left:14px; z-index:4; font-family:'Space Mono', monospace; font-size:10px;
+    letter-spacing:0.15em; text-transform:uppercase; background:rgba(20,31,24,0.72); border:1px solid var(--line);
+    padding:6px 10px; border-radius:2px; color:var(--gold-bright);
+  }
+
+  /* ---------- Ledger (caption transcript) ---------- */
+  .ledger-section{ padding:20px 0 60px; }
+  .ledger{
+    background:linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dim) 100%);
+    color:var(--ink); border-radius:4px; padding:34px 38px; position:relative;
+    box-shadow:0 20px 45px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(110,32,40,0.15);
+    background-image:
+      linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dim) 100%),
+      repeating-linear-gradient(180deg, transparent 0, transparent 37px, rgba(110,80,40,0.10) 38px);
+  }
+  .ledger-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+  .ledger-title{ font-family:'Cormorant Garamond', serif; font-size:24px; font-weight:600; letter-spacing:0.02em;}
+  .ledger-meta{ font-family:'Space Mono', monospace; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:#6e5a3a;}
+  #transcript{
+    font-family:'Space Mono', monospace; font-size:22px; line-height:38px; min-height:114px;
+    letter-spacing:0.04em; word-wrap:break-word; color:var(--ink);
+  }
+  #transcript .cursor{ display:inline-block; width:2px; height:22px; background:var(--burgundy); margin-left:2px; vertical-align:-4px; animation:blink 1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+  #transcript .empty-hint{ font-family:'EB Garamond', serif; font-style:italic; font-size:17px; color:#8a7a56; }
+
+  .controls{ display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; align-items:center; }
+  .toggle{
+    display:flex; align-items:center; gap:8px; font-family:'Space Mono', monospace; font-size:10.5px;
+    letter-spacing:0.08em; text-transform:uppercase; color:#4a3d24; cursor:pointer; user-select:none;
+    border:1px solid rgba(110,80,40,0.3); padding:9px 14px; border-radius:2px; background:rgba(255,255,255,0.25);
+    transition:all .2s ease;
+  }
+  .toggle:hover{ border-color:var(--burgundy); }
+  .toggle input{ accent-color:var(--burgundy); width:13px; height:13px; }
+  .mini-btn{
+    font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase;
+    background:var(--ink); color:var(--parchment); border:1px solid var(--ink); padding:10px 16px; border-radius:2px;
+    transition:all .2s ease;
+  }
+  .mini-btn:hover{ background:var(--burgundy); border-color:var(--burgundy); }
+  .slider-wrap{ display:flex; align-items:center; gap:10px; font-family:'Space Mono', monospace; font-size:10px; letter-spacing:0.08em; color:#4a3d24; text-transform:uppercase;}
+  .slider-wrap input[type=range]{ accent-color:var(--burgundy); width:110px; }
+
+  /* ---------- Compendium ---------- */
+  .compendium{ padding:10px 0 70px; }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:26px; flex-wrap:wrap; gap:10px;}
+  h2.section-title{ font-family:'Cormorant Garamond', serif; font-weight:500; font-size:32px; margin:0; }
+  .section-note{ font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.12em; color:var(--parchment-dim); text-transform:uppercase; }
+
+  .cards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(148px,1fr)); gap:14px; }
+  .card{
+    border:1px solid var(--line); border-radius:4px; padding:18px 14px; text-align:center;
+    background:linear-gradient(160deg, rgba(44,68,51,0.55), rgba(20,31,24,0.55));
+    transition:all .25s ease; position:relative; overflow:hidden;
+  }
+  .card:hover{ border-color:var(--gold); transform:translateY(-3px); box-shadow:0 10px 24px rgba(0,0,0,0.35);}
+  .card.active{ border-color:var(--gold-bright); box-shadow:0 0 0 1px var(--gold-bright), 0 10px 26px rgba(176,141,87,0.25); background:linear-gradient(160deg, rgba(176,141,87,0.22), rgba(20,31,24,0.55)); }
+  .card svg{ width:38px; height:38px; margin-bottom:10px; color:var(--gold-bright); }
+  .card .out{ font-family:'Cormorant Garamond', serif; font-size:22px; font-weight:600; color:var(--parchment); }
+  .card .lbl{ font-family:'Space Mono', monospace; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:var(--parchment-dim); margin-top:4px;}
+
+  /* ---------- Footer ---------- */
+  footer{ padding:38px 0 60px; border-top:1px solid var(--line); margin-top:10px; }
+  .foot-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; }
+  .foot-quote{ font-family:'Cormorant Garamond', serif; font-style:italic; font-size:16px; color:var(--parchment-dim); max-width:420px; }
+  .foot-mark{ font-family:'Space Mono', monospace; font-size:10px; letter-spacing:0.2em; color:var(--gold); text-transform:uppercase;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="silk"></canvas>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <svg class="seal" viewBox="0 0 44 44" fill="none">
+        <circle cx="22" cy="22" r="20" stroke="#b08d57" stroke-width="1.4"/>
+        <circle cx="22" cy="22" r="15.5" stroke="#b08d57" stroke-width="0.7" opacity="0.6"/>
+        <path d="M14 26c2-8 5-12 8-12s6 4 8 12" stroke="#d9b878" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        <circle cx="22" cy="14" r="2" fill="#d9b878"/>
+      </svg>
+      <div>
+        <div class="brand-name">SIGNET</div>
+        <div class="brand-sub">Gesture &amp; Cipher Co.</div>
+      </div>
+    </div>
+    <nav>Est. in Code — MMXXVI</nav>
+  </header>
+  <hr class="rule">
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">An Instrument for Hand &amp; Speech</div>
+      <h1>Every gesture,<br><em>rendered</em> into words.</h1>
+      <p class="lede">Signet reads the language of the hand through your camera and sets it down in ink — one letter stamped at a time, the way a seal presses wax. No servers, no recordings kept; the translation happens entirely within this page.</p>
+      <div class="cta-row">
+        <button class="btn-seal" id="startBtn">Begin Reading</button>
+        <button class="btn-ghost" id="stopBtn" disabled>Stop</button>
+      </div>
+      <div class="status-line"><span class="dot" id="statusDot"></span><span id="statusText">Camera at rest — press Begin Reading to open the viewport.</span></div>
+    </div>
+
+    <div class="frame-outer">
+      <div class="frame-inner" id="frameInner">
+        <div class="frame-corner tl"></div><div class="frame-corner tr"></div>
+        <div class="frame-corner bl"></div><div class="frame-corner br"></div>
+        <video id="video" playsinline autoplay muted style="display:none;"></video>
+        <canvas id="overlay"></canvas>
+        <div class="cam-placeholder" id="placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="6" width="14" height="12" rx="1.5"/><path d="M17 10l4-2v8l-4-2" /></svg>
+          <p>THE VIEWPORT IS DARKENED.<br>YOUR CAMERA FEED WILL APPEAR HERE, PRIVATE TO THIS BROWSER.</p>
+        </div>
+        <div class="gesture-tag" id="gestureTag" style="display:none;">— reading —</div>
+        <div class="seal-progress" id="sealProgress" style="display:none;">
+          <svg viewBox="0 0 56 56">
+            <circle class="track" cx="28" cy="28" r="24"></circle>
+            <circle class="fill" id="ringFill" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"></circle>
+          </svg>
+          <div class="letter" id="ringLetter"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ledger-section">
+    <div class="ledger">
+      <div class="ledger-head">
+        <div class="ledger-title">The Ledger</div>
+        <div class="ledger-meta" id="ledgerMeta">0 marks recorded</div>
+      </div>
+      <div id="transcript"><span class="empty-hint">Your translated words will be set down here as you sign…</span></div>
+
+      <div class="controls">
+        <label class="toggle"><input type="checkbox" id="skeletonToggle" checked> Show hand thread</label>
+        <label class="toggle"><input type="checkbox" id="speakToggle"> Speak aloud</label>
+        <div class="slider-wrap">Hold to seal
+          <input type="range" id="holdSlider" min="300" max="1500" step="50" value="700">
+          <span id="holdVal">700ms</span>
+        </div>
+        <button class="mini-btn" id="spaceBtn">＋ Space</button>
+        <button class="mini-btn" id="backspaceBtn">⌫ Undo Mark</button>
+        <button class="mini-btn" id="clearBtn">Clear Ledger</button>
+        <button class="mini-btn" id="downloadBtn">Download Transcript</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="compendium">
+    <div class="section-head">
+      <h2 class="section-title">The Compendium of Marks</h2>
+      <div class="section-note">Hold any gesture steady before the glass to seal it</div>
+    </div>
+    <div class="cards" id="cardGrid"></div>
+  </section>
+
+  <footer>
+    <div class="foot-row">
+      <div class="foot-quote">"The hand is the visible part of the brain." — a working principle, not a citation.</div>
+      <div class="foot-mark">Signet &middot; Private &amp; On-Device</div>
+    </div>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+
+<script>
+/* ============ Live silk background ============ */
+(function(){
+  const canvas = document.getElementById('silk');
+  const ctx = canvas.getContext('2d');
+  let w,h,t=0;
+  function resize(){ w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  const blobs = [
+    {x:0.2,y:0.3,r:0.55,c:'rgba(44,68,51,0.9)',   sx:0.00013, sy:0.00009, ph:0},
+    {x:0.8,y:0.2,r:0.5, c:'rgba(110,32,40,0.35)', sx:0.00010, sy:0.00015, ph:2},
+    {x:0.5,y:0.8,r:0.6, c:'rgba(176,141,87,0.16)',sx:0.00016, sy:0.00011, ph:4},
+    {x:0.15,y:0.85,r:0.4,c:'rgba(20,31,24,0.9)',  sx:0.00012, sy:0.00013, ph:6}
+  ];
+
+  function draw(){
+    t++;
+    ctx.fillStyle = '#141f18';
+    ctx.fillRect(0,0,w,h);
+    blobs.forEach(b=>{
+      const bx = (b.x + Math.sin(t*b.sx+b.ph)*0.12) * w;
+      const by = (b.y + Math.cos(t*b.sy+b.ph)*0.12) * h;
+      const r = b.r * Math.max(w,h);
+      const g = ctx.createRadialGradient(bx,by,0,bx,by,r);
+      g.addColorStop(0,b.c);
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,w,h);
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ============ Gesture compendium data ============ */
+const GESTURES = [
+  { key:'fist',   label:'Closed Fist', out:'A',   pattern:[0,0,0,0,0], type:'letter' },
+  { key:'palm',   label:'Open Palm',   out:'B',   pattern:[1,1,1,1,1], type:'letter' },
+  { key:'point',  label:'Index Point', out:'D',   pattern:[0,1,0,0,0], type:'letter' },
+  { key:'peace',  label:'Peace Sign',  out:'V',   pattern:[0,1,1,0,0], type:'letter' },
+  { key:'pinky',  label:'Pinky Raised',out:'I',   pattern:[0,0,0,0,1], type:'letter' },
+  { key:'lshape', label:'L Shape',     out:'L',   pattern:[1,1,0,0,0], type:'letter' },
+  { key:'hang',   label:'Hang Loose',  out:'Y',   pattern:[1,0,0,0,1], type:'letter' },
+  { key:'rock',   label:'Rock Sign',   out:'ILY', pattern:[1,1,0,0,1], type:'word' },
+  { key:'ok',     label:'OK Sign',     out:'OK',  pattern:'ok', type:'word' },
+  { key:'thumbup',label:'Thumb Up',    out:'YES', pattern:'up', type:'word' },
+  { key:'thumbdn',label:'Thumb Down',  out:'NO',  pattern:'down', type:'word' },
+];
+
+const ICONS = {
+  fist:'<path d="M8 12c0-1.5 1-2.5 2.5-2.5S13 10.5 13 12v5c0 3-2 5-5 5s-5-2-5-5v-3c0-1 .7-1.8 1.7-1.8" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/>',
+  palm:'<path d="M7 22V11a1.3 1.3 0 0 1 2.6 0v4M9.6 15V8a1.3 1.3 0 0 1 2.6 0v6M12.2 14V7a1.3 1.3 0 0 1 2.6 0v7M14.8 14.5V10a1.3 1.3 0 0 1 2.6 0v7c0 3-2 5-5 5H10c-1.5 0-2.3-.7-3-1.8L5 16.5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  point:'<path d="M12 22v-9a1.3 1.3 0 0 1 2.6 0v3M14.6 13V6a1.3 1.3 0 0 1 2.6 0v8M17.2 14v-4a1.3 1.3 0 0 1 2.6 0v6c0 3.5-2 6-5 6H11c-1.5 0-2.3-.7-3-1.8L6 15.5c-.6-1 0-2 1.2-2 .6 0 1 .2 1.4.7l1.4 1.6V13" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  peace:'<path d="M9 22v-9a1.3 1.3 0 0 1 2.6 0v3M11.6 13V6a1.3 1.3 0 0 1 2.6 0v7M14.2 13V7a1.3 1.3 0 0 1 2.6 0v6.5M16.8 14v-3a1.3 1.3 0 0 1 2.6 0v5c0 3.5-2 6-5 6h-3c-1.5 0-2.3-.7-3-1.8L6.5 16" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  pinky:'<path d="M16 22v-8a1.2 1.2 0 0 1 2.4 0v2M8 15V8a1.2 1.2 0 0 0-2.4 0v8c0 3.5 2 6 5 6h3c2 0 3.6-1.5 4-3.5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  lshape:'<path d="M9 22v-9a1.3 1.3 0 0 1 2.6 0v3M11.6 13V6a1.3 1.3 0 0 1 2.6 0v7.5M9 15L6.5 12" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M9 15c0 3.9 2 7 5 7h1c2.7 0 4.6-2.1 4.6-5V13a1.2 1.2 0 0 0-2.4 0v1.5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  hang:'<path d="M9 22v-9a1.3 1.3 0 0 1 2.6 0M17 22v-8a1.2 1.2 0 0 1 2.4 0v2c0-3-1.8-5-4.6-5-1.2 0-1.8.7-1.8 2v3" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M9 15c0 3.9 2 7 5 7 1 0 2-.2 3-1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  rock:'<path d="M9 22v-9a1.3 1.3 0 0 1 2.6 0v3M17 22v-8a1.2 1.2 0 0 1 2.4 0v2M11.6 13V6a1.3 1.3 0 0 1 2.6 0v6" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M9 15c0 3.9 2 7 5 7h1c2 0 3.6-1.4 4-3.4" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  ok:'<circle cx="10.5" cy="10.5" r="3.3" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M14 12c1.6.4 3 1 3 3.5 0 3.5-2 6.5-6 6.5s-6-3-6-6.5V13a1.2 1.2 0 0 1 2.4 0" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  thumbup:'<path d="M6 21h3V11H6v10z" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"/><path d="M9 12l3.5-6.5c.6-1.1 2.3-.7 2.3.6v4.4h4.4c1.2 0 2 1.2 1.6 2.3l-2 5.6c-.4 1-1.3 1.7-2.4 1.7H9" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
+  thumbdn:'<path d="M6 3h3v10H6V3z" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"/><path d="M9 12l3.5 6.5c.6 1.1 2.3.7 2.3-.6v-4.4h4.4c1.2 0 2-1.2 1.6-2.3l-2-5.6c-.4-1-1.3-1.7-2.4-1.7H9" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
+};
+
+const grid = document.getElementById('cardGrid');
+GESTURES.forEach(g=>{
+  const card = document.createElement('div');
+  card.className = 'card'; card.id = 'card-'+g.key;
+  card.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[g.key]}</svg>
+    <div class="out">${g.out}</div>
+    <div class="lbl">${g.label}</div>`;
+  grid.appendChild(card);
+});
+
+/* ============ Hand tracking + gesture logic ============ */
+const video = document.getElementById('video');
+const overlay = document.getElementById('overlay');
+const octx = overlay.getContext('2d');
+const placeholder = document.getElementById('placeholder');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const gestureTag = document.getElementById('gestureTag');
+const sealProgress = document.getElementById('sealProgress');
+const ringFill = document.getElementById('ringFill');
+const ringLetter = document.getElementById('ringLetter');
+const transcriptEl = document.getElementById('transcript');
+const ledgerMeta = document.getElementById('ledgerMeta');
+const skeletonToggle = document.getElementById('skeletonToggle');
+const speakToggle = document.getElementById('speakToggle');
+const holdSlider = document.getElementById('holdSlider');
+const holdVal = document.getElementById('holdVal');
+
+let camera = null;
+let hands = null;
+let running = false;
+let transcript = '';
+let marksCount = 0;
+let holdDuration = 700;
+let currentGestureKey = null;
+let holdStart = 0;
+let sealed = false;
+const RING_CIRC = 150.8;
+
+holdSlider.addEventListener('input', ()=>{ holdDuration = +holdSlider.value; holdVal.textContent = holdDuration+'ms'; });
+
+function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+
+function classify(lm){
+  // finger extension via tip vs pip vertical position (screen space, y down)
+  const tips = [8,12,16,20], pips=[6,10,14,18], mcps=[5,9,13,17];
+  const ext = [0,0,0,0]; // index, middle, ring, pinky
+  for(let i=0;i<4;i++){
+    ext[i] = (lm[tips[i]].y < lm[pips[i]].y - 0.015) ? 1 : 0;
+  }
+  const thumbExt = dist(lm[4], lm[17]) > dist(lm[2], lm[17]) * 1.05 ? 1 : 0;
+  const pattern = [thumbExt, ext[0], ext[1], ext[2], ext[3]];
+
+  // special cases first
+  const thumbIndexClose = dist(lm[4], lm[8]) < 0.06;
+  if(thumbIndexClose && ext[1]===1 && ext[2]===1 && ext[3]===1){
+    return GESTURES.find(g=>g.key==='ok');
+  }
+  if(thumbExt===1 && ext[0]===0 && ext[1]===0 && ext[2]===0){
+    // only thumb extended -> orientation decides up/down
+    if(lm[4].y < lm[0].y - 0.08) return GESTURES.find(g=>g.key==='thumbup');
+    if(lm[4].y > lm[0].y + 0.05) return GESTURES.find(g=>g.key==='thumbdn');
+  }
+  const match = GESTURES.find(g=> Array.isArray(g.pattern) && g.pattern.every((v,i)=>v===pattern[i]));
+  return match || null;
+}
+
+function drawSkeleton(lm){
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  if(!skeletonToggle.checked) return;
+  const W = overlay.width, H = overlay.height;
+  const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  octx.strokeStyle = 'rgba(217,184,120,0.85)';
+  octx.lineWidth = 1.6;
+  connections.forEach(([a,b])=>{
+    octx.beginPath();
+    octx.moveTo(lm[a].x*W, lm[a].y*H);
+    octx.lineTo(lm[b].x*W, lm[b].y*H);
+    octx.stroke();
+  });
+  octx.fillStyle = 'rgba(236,227,206,0.95)';
+  lm.forEach(p=>{
+    octx.beginPath();
+    octx.arc(p.x*W, p.y*H, 2.6, 0, Math.PI*2);
+    octx.fill();
+  });
+}
+
+function speak(text){
+  if(!speakToggle.checked) return;
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.0; u.pitch = 0.95;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function renderTranscript(){
+  if(transcript.length===0){
+    transcriptEl.innerHTML = '<span class="empty-hint">Your translated words will be set down here as you sign…</span>';
+  }else{
+    transcriptEl.innerHTML = transcript + '<span class="cursor"></span>';
+  }
+  ledgerMeta.textContent = marksCount + (marksCount===1 ? ' mark recorded' : ' marks recorded');
+}
+
+function commitGesture(g){
+  if(g.type==='letter'){
+    transcript += g.out;
+  }else{
+    transcript += (transcript && !transcript.endsWith(' ') ? ' ' : '') + g.out + ' ';
+  }
+  marksCount++;
+  renderTranscript();
+  speak(g.out);
+  // flash card
+  document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));
+  const card = document.getElementById('card-'+g.key);
+  if(card){ card.classList.add('active'); setTimeout(()=>card.classList.remove('active'), 600); }
+}
+
+function onResults(results){
+  if(!running) return;
+  overlay.width = video.videoWidth || 640;
+  overlay.height = video.videoHeight || 480;
+
+  if(results.multiHandLandmarks && results.multiHandLandmarks.length>0){
+    const lm = results.multiHandLandmarks[0];
+    drawSkeleton(lm);
+    const g = classify(lm);
+
+    if(g){
+      gestureTag.style.display = 'block';
+      gestureTag.textContent = g.label + ' → ' + g.out;
+      sealProgress.style.display = 'block';
+      ringLetter.textContent = g.out.length>2 ? g.out.slice(0,2) : g.out;
+
+      if(currentGestureKey !== g.key){
+        currentGestureKey = g.key;
+        holdStart = performance.now();
+        sealed = false;
+      }
+      const elapsed = performance.now() - holdStart;
+      const progress = Math.min(elapsed / holdDuration, 1);
+      const offset = RING_CIRC * (1 - progress);
+      ringFill.style.strokeDashoffset = offset;
+
+      if(progress >= 1 && !sealed){
+        sealed = true;
+        commitGesture(g);
+        ringFill.style.transition = 'none';
+        sealProgress.style.transform = 'scale(1.18)';
+        setTimeout(()=>{ sealProgress.style.transform = 'scale(1)'; ringFill.style.transition='stroke-dashoffset .05s linear'; }, 140);
+      }
+    }else{
+      currentGestureKey = null; sealed = false;
+      gestureTag.textContent = '— unrecognized —';
+      ringFill.style.strokeDashoffset = RING_CIRC;
+    }
+  }else{
+    octx.clearRect(0,0,overlay.width,overlay.height);
+    currentGestureKey = null; sealed = false;
+    gestureTag.textContent = '— no hand detected —';
+    ringFill.style.strokeDashoffset = RING_CIRC;
+  }
+}
+
+async function startCamera(){
+  startBtn.disabled = true;
+  statusText.textContent = 'Requesting camera access…';
+  try{
+    hands = new Hands({locateFile:(f)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
+    hands.setOptions({ maxNumHands:1, modelComplexity:1, minDetectionConfidence:0.7, minTrackingConfidence:0.6 });
+    hands.onResults(onResults);
+
+    camera = new Camera(video, {
+      onFrame: async ()=>{ if(hands) await hands.send({image:video}); },
+      width:640, height:480
+    });
+    await camera.start();
+
+    video.style.display='block';
+    placeholder.style.display='none';
+    gestureTag.style.display='block';
+    sealProgress.style.display='block';
+    running = true;
+    statusDot.classList.add('live');
+    statusText.textContent = 'Viewport open — hold a gesture steady to seal it into the ledger.';
+    stopBtn.disabled = false;
+  }catch(err){
+    statusText.textContent = 'Camera access was declined or unavailable. Check your browser permissions.';
+    startBtn.disabled = false;
+  }
+}
+
+function stopCamera(){
+  running = false;
+  if(camera){ camera.stop(); }
+  const stream = video.srcObject;
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); }
+  video.style.display='none';
+  placeholder.style.display='flex';
+  gestureTag.style.display='none';
+  sealProgress.style.display='none';
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  statusDot.classList.remove('live');
+  statusText.textContent = 'Camera at rest — press Begin Reading to open the viewport.';
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+}
+
+startBtn.addEventListener('click', startCamera);
+stopBtn.addEventListener('click', stopCamera);
+
+document.getElementById('spaceBtn').addEventListener('click', ()=>{
+  transcript += ' '; renderTranscript();
+});
+document.getElementById('backspaceBtn').addEventListener('click', ()=>{
+  transcript = transcript.trimEnd().slice(0,-1);
+  renderTranscript();
+});
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  transcript=''; marksCount=0; renderTranscript();
+});
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  const blob = new Blob([transcript || ''], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'signet-transcript.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+renderTranscript();
+</script>
+</body>
+</html>
